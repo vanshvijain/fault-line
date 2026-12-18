@@ -10,10 +10,11 @@ def duplicate_keys(db_path, table, key):
     con.close()
     return len(rows)
 
+if __name__ == "__main__":
+    make_copy("shop.duckdb", "shop_corrupt.duckdb")
+    inject_duplicates("shop_corrupt.duckdb", "orders", 100)
 
-make_copy("shop.duckdb", "shop_corrupt.duckdb")
-inject_duplicates("shop_corrupt.duckdb", "orders", 100)
-
-print("clean orders:", duplicate_keys("shop.duckdb", "orders", "order_id"))
-print("damaged orders:", duplicate_keys("shop_corrupt.duckdb", "orders", "order_id"))
-print("damaged customers:", duplicate_keys("shop_corrupt.duckdb", "customers", "customer_id"))
+    print("clean orders:", duplicate_keys("shop.duckdb", "orders", "order_id"))
+    print("damaged orders:", duplicate_keys("shop_corrupt.duckdb", "orders", "order_id"))
+    print("damaged customers:", duplicate_keys("shop_corrupt.duckdb", "customers", "customer_id"))
+    
