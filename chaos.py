@@ -6,14 +6,15 @@ def make_copy(source, target):
     shutil.copy(source, target)
 
 
-def inject_duplicates(db_path, table, percent):
+def inject_duplicates(db_path, table, percent, seed=42):
     con = duckdb.connect(db_path)
     con.sql(f"""
     INSERT INTO {table}
     SELECT * FROM {table}
-    USING SAMPLE {percent} PERCENT (bernoulli, 42)
+    USING SAMPLE {percent} PERCENT (bernoulli, {seed})
     """)
     con.close()
+    
 def inject_nulls(db_path, table, column, percent):
     con = duckdb.connect(db_path)
     con.sql(f"""
