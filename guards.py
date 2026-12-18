@@ -9,6 +9,13 @@ def duplicate_keys(db_path, table, key):
     ).fetchall()
     con.close()
     return len(rows)
+def null_count(db_path, table, column):
+    con = duckdb.connect(db_path)
+    count = con.sql(
+        f"SELECT COUNT(*) FROM {table} WHERE {column} IS NULL"
+    ).fetchall()[0][0]
+    con.close()
+    return count
 
 if __name__ == "__main__":
     make_copy("shop.duckdb", "shop_corrupt.duckdb")
