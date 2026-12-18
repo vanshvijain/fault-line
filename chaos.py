@@ -1,0 +1,27 @@
+import shutil
+import duckdb
+
+
+def make_copy(source, target):
+    shutil.copy(source, target)
+
+
+def inject_duplicates(db_path, table, percent):
+    con = duckdb.connect(db_path)
+    con.sql(f"""
+    INSERT INTO {table}
+    SELECT * FROM {table}
+    USING SAMPLE {percent} PERCENT (bernoulli, 42)
+    """)
+    con.close()
+def inject_nulls(db_path, table, column, percent):
+    con = duckdb.connect(db_path)
+    con.sql(f"""
+    UPDATE {table}
+    SET {column} = NULL
+    WHERE order_id IN (
+        SELECT order_id FROM {table}
+        USING SAMPLE {percent} PERCENT (bernoulli, 7)
+    )
+    """)
+    con.close()
