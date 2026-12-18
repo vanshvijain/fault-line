@@ -15,17 +15,18 @@ def inject_duplicates(db_path, table, percent, seed=42):
     """)
     con.close()
     
-def inject_nulls(db_path, table, column, percent):
+def inject_nulls(db_path, table, column, percent, seed=7):
     con = duckdb.connect(db_path)
     con.sql(f"""
     UPDATE {table}
     SET {column} = NULL
     WHERE order_id IN (
         SELECT order_id FROM {table}
-        USING SAMPLE {percent} PERCENT (bernoulli, 7)
+        USING SAMPLE {percent} PERCENT (bernoulli, {seed})
     )
     """)
     con.close()
+    
 def shift_dates(db_path, table, days, percent):
     con = duckdb.connect(db_path)
     con.sql(f"""
