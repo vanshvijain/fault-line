@@ -1,6 +1,6 @@
 import duckdb
 from chaos import make_copy, inject_duplicates
-from measure import percent_change
+from measure import percent_change, risk_label
 
 sql = open("report.sql").read()
 clean = duckdb.connect("shop.duckdb").sql(sql).fetchall()
@@ -23,4 +23,5 @@ for seed in range(1, runs + 1):
 
 print("Duplicates, 30 percent, over", runs, "runs")
 for name in worst:
-    print(name, "-> worst:", round(worst[name], 1), "| average:", round(total[name] / runs, 1))
+    avg = total[name] / runs
+    print(name, "-> worst:", round(worst[name], 1), "| average:", round(avg, 1), "|", risk_label(avg))
