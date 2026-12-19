@@ -1,5 +1,5 @@
-import duckdb
 import json
+import duckdb
 from chaos import make_copy, inject_duplicates
 
 
@@ -10,6 +10,8 @@ def duplicate_keys(db_path, table, key):
     ).fetchall()
     con.close()
     return len(rows)
+
+
 def null_count(db_path, table, column):
     con = duckdb.connect(db_path)
     count = con.sql(
@@ -18,13 +20,14 @@ def null_count(db_path, table, column):
     con.close()
     return count
 
+
 def months_off_baseline(db_path, limit_percent=20):
     baseline = json.load(open("baseline.json"))
     sql = open("report_monthly.sql").read()
     con = duckdb.connect(db_path)
     rows = con.sql(sql).fetchall()
     con.close()
-    current = {str(row[0])[:7]: float(row[1]) for row in rows}
+    current = {str(row[0])[:7]: float(row[1] or 0) for row in rows}
 
     off = 0
     for month in set(baseline) | set(current):
@@ -38,6 +41,25 @@ def months_off_baseline(db_path, limit_percent=20):
             off += 1
     return off
 
+
+def run_all_guards(db_path):
+    problems = []
+
+    dupes = duplicate_keys(db_path, "orders", "order_id")
+    if dupes > 0:
+        problems.append(str(dupes) + " duplicate order_id values")
+
+    nulls = null_count(db_path, "orders", "quantity")
+    if nulls > 0:
+        problems.append(str(nulls) + " NULL quantity values")
+
+    months = months_off_baseline(db_path)
+    if months > 0:
+        problems.append(str(months) + " months off baseline")
+
+    return problems
+
+
 if __name__ == "__main__":
     make_copy("shop.duckdb", "shop_corrupt.duckdb")
     inject_duplicates("shop_corrupt.duckdb", "orders", 100)
@@ -45,4 +67,3 @@ if __name__ == "__main__":
     print("clean orders:", duplicate_keys("shop.duckdb", "orders", "order_id"))
     print("damaged orders:", duplicate_keys("shop_corrupt.duckdb", "orders", "order_id"))
     print("damaged customers:", duplicate_keys("shop_corrupt.duckdb", "customers", "customer_id"))
-    
