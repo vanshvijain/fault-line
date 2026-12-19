@@ -1,4 +1,5 @@
 import duckdb
+import json
 from chaos import make_copy, inject_duplicates
 
 
@@ -16,6 +17,26 @@ def null_count(db_path, table, column):
     ).fetchall()[0][0]
     con.close()
     return count
+
+def months_off_baseline(db_path, limit_percent=20):
+    baseline = json.load(open("baseline.json"))
+    sql = open("report_monthly.sql").read()
+    con = duckdb.connect(db_path)
+    rows = con.sql(sql).fetchall()
+    con.close()
+    current = {str(row[0])[:7]: float(row[1]) for row in rows}
+
+    off = 0
+    for month in set(baseline) | set(current):
+        expected = baseline.get(month, 0.0)
+        actual = current.get(month, 0.0)
+        if expected == 0:
+            change = 100.0 if actual != 0 else 0.0
+        else:
+            change = abs(actual - expected) / expected * 100
+        if change > limit_percent:
+            off += 1
+    return off
 
 if __name__ == "__main__":
     make_copy("shop.duckdb", "shop_corrupt.duckdb")
