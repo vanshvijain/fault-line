@@ -1,3 +1,8 @@
+import os
+from make_data import build_database
+
+if not os.path.exists("shop.duckdb"):
+    build_database()
 import streamlit as st
 import duckdb
 from analyze import duplicates_labels, nulls_labels, dates_labels
